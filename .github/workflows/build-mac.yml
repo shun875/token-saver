@@ -1,0 +1,35 @@
+name: Build macOS App
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python and Tcl/Tk
+        run: |
+          brew install python@3.12 python-tk@3.12
+          /opt/homebrew/opt/python@3.12/bin/python3.12 -m pip install --upgrade pip pillow pyinstaller
+
+      - name: Generate macOS Icon (.icns)
+        run: |
+          /opt/homebrew/opt/python@3.12/bin/python3.12 -c "from PIL import Image, ImageDraw; img = Image.new('RGBA', (512, 512), (0, 0, 0, 0)); d = ImageDraw.Draw(img); d.rounded_rectangle([(24, 24), (488, 488)], radius=104, fill=(0, 102, 204, 255), outline=(255, 255, 255, 180), width=12); d.rectangle([(228, 104), (284, 208)], fill=(255, 255, 255, 255)); d.polygon([(176, 200), (336, 200), (256, 280)], fill=(255, 255, 255, 255)); d.rounded_rectangle([(128, 312), (384, 348)], radius=16, fill=(255, 215, 64, 255)); d.rounded_rectangle([(168, 376), (344, 408)], radius=16, fill=(255, 255, 255, 230)); img.save('app_icon.icns', format='ICNS')"
+
+      - name: Build .app with PyInstaller
+        run: |
+          /opt/homebrew/opt/python@3.12/bin/pyinstaller --windowed --icon=app_icon.icns --name="TokenSaver" scriptmaker.py
+
+      - name: Zip macOS App
+        run: |
+          cd dist
+          zip -r TokenSaver_macOS.zip TokenSaver.app
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TokenSaver-macOS
+          path: dist/TokenSaver_macOS.zip
